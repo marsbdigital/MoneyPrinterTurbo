@@ -1,0 +1,41 @@
+# Alloy-specific Dockerfile for MoneyPrinterTurbo
+# Uses default Debian/PyPI mirrors for reliable sandbox builds.
+
+FROM python:3.11-slim-bookworm
+
+WORKDIR /MoneyPrinterTurbo
+
+ENV PYTHONPATH="/MoneyPrinterTurbo" \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+# Install system dependencies needed at runtime.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        git \
+        imagemagick \
+        ffmpeg \
+        ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# Allow ImageMagick to read/write protected paths used by moviepy.
+RUN sed -i '/<policy domain="path" rights="none" pattern="@\*"/d' /etc/ImageMagick-6/policy.xml
+
+# Install Python deps first so the layer caches independently of source edits.
+COPY requirements.txt ./
+RUN pip install --retries 3 --timeout 120 -r requirements.txt
+
+# The full source tree is mounted in via docker-compose.alloy.yaml at runtime,
+# so we don't need to copy it into the image.
+
+EXPOSE 8501
+
+CMD ["streamlit", "run", "./webui/Main.py", \
+     "--server.address=0.0.0.0", \
+     "--server.port=8501", \
+     "--browser.serverAddress=localhost", \
+     "--server.enableCORS=false", \
+     "--server.enableXsrfProtection=false", \
+     "--browser.gatherUsageStats=false"]

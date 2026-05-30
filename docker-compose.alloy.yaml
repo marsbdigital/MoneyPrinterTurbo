@@ -1,0 +1,24 @@
+services:
+  webui:
+    build:
+      context: .
+      dockerfile: Dockerfile.alloy
+      network: host
+    container_name: moneyprinterturbo-alloy-webui
+    network_mode: host
+    environment:
+      IS_ALLOY: ${IS_ALLOY:-false}
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - ./:/MoneyPrinterTurbo
+    command:
+      - streamlit
+      - run
+      - ./webui/Main.py
+      - --server.address=0.0.0.0
+      - --server.port=8501
+      - --browser.serverAddress=localhost
+      - --server.enableCORS=false
+      - --server.enableXsrfProtection=false
+      - --browser.gatherUsageStats=false
+    restart: unless-stopped
